@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Panel Dewan TGR - Digital Scoring</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK (Compatibility Version) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', Arial, sans-serif;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            background-color: #dce4e6;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            max-width: 1400px;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5vh 2vw;
+        }
+
+        /* ----- HEADER ----- */
+        .header {
+            flex: 0 0 auto;
+            background-color: #e5ebec;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2vh 1.5vw;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 1vh;
+            gap: 10px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1vw;
+            min-width: 0;
+            flex: 1.2;
+        }
+
+        .sudut-box {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            background: #bdc3c7;
+            border-radius: 6px;
+            transition: background 0.3s ease;
+        }
+
+        .athlete-info { display: flex; flex-direction: column; min-width: 0; }
+        
+        .athlete-name {
+            color: #555;
+            font-size: clamp(15px, 1.9vw, 22px);
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: color 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .athlete-kontingen {
+            color: #333;
+            font-size: clamp(12px, 1.4vw, 15px);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-center { text-align: center; flex-shrink: 0; padding: 0 10px; }
+
+        .partai-title {
+            font-size: 12px;
+            color: #555;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .partai-number {
+            font-size: clamp(18px, 2.3vw, 25px);
+            font-weight: 900;
+            color: #222;
+            line-height: 1.1;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .header-right-text {
+            text-align: right;
+            font-size: clamp(11px, 1.2vw, 14px);
+            color: #475569;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.25;
+        }
+
+        .conn-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .conn-pill.online { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .conn-pill.offline { background: #dc2626; color: #fff; animation: pulseOff 1s infinite; }
+        .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        @keyframes pulseOff { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .btn-landscape {
+            background-color: #dce4e6;
+            border: 1px solid #bdc3c7;
+            width: clamp(34px, 3.8vw, 42px);
+            height: clamp(34px, 3.8vw, 42px);
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+        .btn-landscape:hover { background-color: #cfd9dc; }
+
+        /* ----- STRIP MONITOR STATUS 10 JURI ----- */
+        .juri-monitor-bar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 0.6vh 1vw;
+            margin-bottom: 1vh;
+            gap: 8px;
+        }
+        .juri-monitor-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            white-space: nowrap;
+        }
+        .juri-pills {
+            display: flex;
+            flex: 1;
+            gap: 4px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+        .j-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+            min-width: 36px;
+            text-align: center;
+            background: #e2e8f0;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            transition: 0.2s;
+        }
+        .j-pill.online {
+            background: #16a34a;
+            color: #ffffff;
+            border-color: #15803d;
+        }
+
+        /* ----- MAIN CONTENT (PENALTY LIST) ----- */
+        .main-content {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            overflow-y: auto;
+            padding: 0 1vw;
+            gap: 0.6vh;
+            background: rgba(255,255,255,0.45);
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.06);
+        }
+
+        .main-content::-webkit-scrollbar { width: 6px; }
+        .main-content::-webkit-scrollbar-track { background: transparent; }
+        .main-content::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+
+        .penalty-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.2vh 0;
+            border-bottom: 1px solid rgba(0,0,0,0.07);
+        }
+        .penalty-row:last-child { border-bottom: none; }
+
+        .penalty-text {
+            font-size: clamp(13px, 1.5vw, 17px);
+            color: #1e293b;
+            font-weight: 500;
+            flex-grow: 1;
+            padding-right: 15px;
+            line-height: 1.3;
+        }
+
+        .penalty-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.7vw;
+            flex-shrink: 0;
+        }
+
+        button {
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        button:active { transform: scale(0.95); }
+        button:disabled { opacity: 0.45; pointer-events: none; }
+
+        .btn-minus {
+            background-color: #c0392b;
+            color: white;
+            width: clamp(66px, 7.5vw, 95px);
+            height: clamp(34px, 5.5vh, 44px);
+            font-size: clamp(13px, 1.4vw, 16px);
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.25);
+        }
+
+        .btn-undo-row {
+            background-color: #f59e0b;
+            color: #1e293b;
+            width: clamp(54px, 6vw, 78px);
+            height: clamp(34px, 5.5vh, 44px);
+            font-size: clamp(11px, 1.2vw, 13px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+        }
+
+        .btn-clear {
+            background-color: #1e272e;
+            color: white;
+            width: clamp(54px, 6vw, 78px);
+            height: clamp(34px, 5.5vh, 44px);
+            font-size: clamp(11px, 1.2vw, 13px);
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 2px 4px rgba(0,0,0,0.25);
+        }
+
+        .value-box {
+            background-color: rgba(255,255,255,0.6);
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            width: clamp(58px, 6.5vw, 76px);
+            height: clamp(34px, 5.5vh, 44px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(14px, 1.5vw, 17px);
+            font-weight: 500;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+        }
+        .value-box.active {
+            color: #b91c1c;
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            font-weight: 900;
+        }
+
+        /* ----- FOOTER ----- */
+        .footer {
+            flex: 0 0 auto;
+            padding-top: 1.4vh;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bottom-buttons {
+            display: flex;
+            align-items: center;
+            gap: 0.8vw;
+            flex-wrap: wrap;
+        }
+
+        .btn-time {
+            background-color: #2980b9;
+            color: white;
+            height: clamp(38px, 6.2vh, 48px);
+            padding: 0 clamp(12px, 1.8vw, 20px);
+            font-size: clamp(13px, 1.4vw, 16px);
+            font-variant-numeric: tabular-nums;
+        }
+        .btn-time.warn-5s {
+            background-color: #d97706;
+            animation: pulseOff 1s infinite;
+        }
+        .btn-time.warn-10s {
+            background-color: #dc2626;
+            animation: pulseOff 0.7s infinite;
+        }
+
+        .btn-target {
+            background-color: #e2e8f0;
+            color: #334155;
+            border: 1px solid #94a3b8;
+            height: clamp(38px, 6.2vh, 48px);
+            padding: 0 12px;
+            font-size: clamp(11px, 1.2vw, 13px);
+        }
+
+        .btn-diskualifikasi {
+            background-color: #e74c3c;
+            color: white;
+            height: clamp(38px, 6.2vh, 48px);
+            padding: 0 clamp(12px, 1.8vw, 20px);
+            font-size: clamp(13px, 1.4vw, 15px);
+            box-shadow: 0 2px 5px rgba(231, 76, 60, 0.35);
+        }
+        .btn-diskualifikasi.is-dq {
+            background-color: #7f1d1d;
+            border: 2px solid #fca5a5;
+        }
+
+        .btn-clear-all {
+            background-color: #334155;
+            color: white;
+            height: clamp(38px, 6.2vh, 48px);
+            padding: 0 14px;
+            font-size: clamp(12px, 1.2vw, 14px);
+        }
+
+        .small-icon-btn {
+            background-color: #e5ebec;
+            border: 1px solid #94a3b8;
+            width: clamp(38px, 4vw, 46px);
+            height: clamp(38px, 6.2vh, 48px);
+            border-radius: 6px;
+        }
+
+        .total-section {
+            display: flex;
+            align-items: center;
+            gap: 1vw;
+            flex-shrink: 0;
+        }
+
+        .total-label {
+            font-size: clamp(16px, 2vw, 22px);
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        .total-box {
+            background-color: #ffffff;
+            border: 2px solid #64748b;
+            border-radius: 6px;
+            width: clamp(78px, 8.5vw, 96px);
+            height: clamp(38px, 6.2vh, 48px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(18px, 2.2vw, 24px);
+            font-weight: 900;
+            color: #b91c1c;
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-left">
+                <div class="sudut-box" id="sudut-box"></div>
+                <div class="athlete-info">
+                    <div class="athlete-name" id="athlete-name">Menunggu...</div>
+                    <div class="athlete-kontingen" id="athlete-kontingen">-</div>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="partai-title" id="arena-title">PARTAI</div>
+                <div class="partai-number" id="partai-number">-</div>
+            </div>
+            
+            <div class="header-right">
+                <div class="header-right-text" id="match-category">
+                    MENUNGGU<br>PERTANDINGAN
+                </div>
+                <div class="conn-pill offline" id="d-conn-pill">
+                    <span class="conn-dot"></span>
+                    <span id="d-conn-text">OFFLINE</span>
+                </div>
+                <button class="btn-landscape" onclick="lockLandscape()" title="Kunci Tampilan Landscape">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="6" width="20" height="12" rx="2" ry="2"></rect>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- MONITOR STATUS 10 JURI -->
+        <div class="juri-monitor-bar">
+            <span class="juri-monitor-label" id="juri-online-count">JURI AKTIF: 0 / 10</span>
+            <div class="juri-pills" id="dewan-juri-pills"></div>
+        </div>
+
+        <!-- MAIN CONTENT (PENALTY LIST) -->
+        <div class="main-content" id="penalty-container">
+            <div style="text-align:center; color:#64748b; margin-top:25px; font-weight: 500;">
+                Menunggu Data Kategori...
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <div class="bottom-buttons">
+                <button class="btn-time" id="d-timer">TIMER : 00:00.00</button>
+                <button class="btn-target" id="btn-target-time" onclick="cycleTargetTime()" title="Ubah Batas Waktu Toleransi">TARGET: 03:00</button>
+                <button class="btn-diskualifikasi" id="btn-dq" onclick="toggleDQ()">DISKUALIFIKASI (DQ)</button>
+                <button class="btn-clear-all" onclick="clearAllPenalties()">CLEAR ALL</button>
+                <button class="small-icon-btn" onclick="toggleFullscreen()" title="Fullscreen">
+                    <svg width="18" height="14" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </button>
+            </div>
+            
+            <div class="total-section">
+                <div class="total-label">TOTAL PENALTY</div>
+                <div class="total-box" id="total-val">0.00</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // MULTI-ARENA & FIREBASE CONFIG
+        // ==========================================
+        const URL_PARAMS = new URLSearchParams(window.location.search);
+        const ARENA_PARAM = (URL_PARAMS.get('arena') || URL_PARAMS.get('gelanggang') || '').trim();
+
+        function refPath(subPath) {
+            return ARENA_PARAM ? `${ARENA_PARAM}/${subPath}` : subPath;
+        }
+
+        if (ARENA_PARAM) {
+            document.getElementById('arena-title').innerText = `PARTAI (${ARENA_PARAM.replace(/_/g, ' ').toUpperCase()})`;
+        }
+
+        const firebaseConfig = {
+  apiKey: "AIzaSyDLmCuWe7Lzi4MrS552WhvCDfTr8bnjgw4",
+  authDomain: "pc-probolinggo.firebaseapp.com",
+  databaseURL: "https://pc-probolinggo-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "pc-probolinggo",
+  storageBucket: "pc-probolinggo.firebasestorage.app",
+  messagingSenderId: "875090635646",
+  appId: "1:875090635646:web:e363ecc071a1db90a2e12f"
+};
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // DATA ATURAN PENGURANGAN BERDASARKAN KATEGORI
+        const ruleSets = {
+            'TUNGGAL': [
+                "Penampilan melebihi atau kekurangan dari toleransi waktu >5 detik s/d 10 detik.",
+                "Penampilan keluar gelanggang 10 m x 10 m.",
+                "Menjatuhkan senjata, menyentuh lantai.",
+                "Pakaian tidak sesuai aturan (kain samping jatuh), kain samping tidak 1 (satu) motif, baju atasan dan bawahan tidak 1 (satu) warna.",
+                "Menahan gerakan lebih dari 5 (lima) detik."
+            ],
+            'GANDA': [
+                "Penampilan melebihi atau kekurangan dari toleransi waktu >5 detik s/d 10 detik.",
+                "Penampilan keluar gelanggang 10 m x 10 m.",
+                "Senjata jatuh tidak sesuai dengan deskripsi.",
+                "Senjata jatuh di luar gelanggang saat tim masih harus menggunakannya.",
+                "Menggunakan senjata wajib kembar.",
+                "Pakaian tidak sesuai aturan, atasan dan bawahan, serta kain samping dan ikat kepala tidak 1 (satu) motif, termasuk pakaian robek ketika menampilkan jurus.",
+                "Menahan gerakan lebih dari 5 (lima) detik.",
+                "Gerakan akhir tidak sesuai dengan sinopsis."
+            ],
+            'REGU': [
+                "Penampilan melebihi atau kekurangan dari toleransi waktu >5 detik s/d 10 detik.",
+                "Penampilan keluar gelanggang 10 m x 10 m.",
+                "Pakaian tidak sesuai aturan.",
+                "Menahan gerakan lebih dari 5 (lima) detik."
+            ],
+            'SOLO KREATIF': [
+                "Penampilan satu kaki keluar gelanggang 10 m x 10 m.",
+                "Senjata jatuh tidak memenuhi sinopsis.",
+                "Senjata jatuh keluar gelanggang saat masih harus menggunakan dalam penampilannya.",
+                "Senjata terlepas dari gagangnya atau patah atau rusak.",
+                "Mengenakan pakaian yang tidak sesuai dengan ketentuan.",
+                "Penampilan melebihi atau kurang dari toleransi waktu >5 detik s/d 10 detik.",
+                "Gerakan akhir tidak sesuai dengan sinopsis."
+            ]
+        };
+
+        let activeMatchInfo = {};
+        let currentMatchData = null;
+        let currentPartaiKey = null;
+        let currentMatchRef = null;
+        let lastMatchSignature = '';
+        let currentCatKey = '';
+        let penalties = {};
+        let lastLocalPushAt = 0;
+
+        // Target waktu toleransi (detik): 180 (03:00), 120 (02:00), 90 (01:30), 0 (OFF)
+        const targetOptions = [180, 120, 90, 0];
+        let targetIdx = 0;
+        let targetTimeSec = targetOptions[targetIdx];
+
+        // Timer state
+        let timerAnimFrame = null;
+        let timerIsRunning = false;
+        let baseElapsedTime = 0;
+        let perfStartTime = 0;
+        let lastTimerText = '';
+
+        function round2(num) {
+            return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+        }
+
+        // Bangun strip pantauan 10 Juri
+        (function initJuriPills() {
+            const container = document.getElementById('dewan-juri-pills');
+            let html = '';
+            for (let i = 1; i <= 10; i++) {
+                html += `<div class="j-pill" id="dpill-${i}">J${i}</div>`;
+            }
+            container.innerHTML = html;
+        })();
+
+        // Monitor Koneksi Firebase
+        db.ref('.info/connected').on('value', (snap) => {
+            const online = snap.val() === true;
+            const pill = document.getElementById('d-conn-pill');
+            const text = document.getElementById('d-conn-text');
+            pill.className = 'conn-pill ' + (online ? 'online' : 'offline');
+            text.innerText = online ? 'ONLINE' : 'OFFLINE';
+        });
+
+        // Monitor Status 10 Juri
+        db.ref(refPath('juriStatus')).on('value', (snap) => {
+            const statusData = snap.val() || {};
+            let onlineCount = 0;
+            for (let i = 1; i <= 10; i++) {
+                const isOn = statusData['juri' + i] === true;
+                if (isOn) onlineCount++;
+                const el = document.getElementById('dpill-' + i);
+                if (el) el.classList.toggle('online', isOn);
+            }
+            document.getElementById('juri-online-count').innerText = `JURI AKTIF: ${onlineCount} / 10`;
+        });
+
+        // Listener Partai Aktif
+        db.ref(refPath('activeMatch')).on('value', (snapshot) => {
+            const val = snapshot.val();
+            if (val && val.partai) {
+                activeMatchInfo = val;
+
+                const newPartaiKey = String(val.partai);
+                if (newPartaiKey !== currentPartaiKey) {
+                    if (currentMatchRef) currentMatchRef.off();
+                    currentPartaiKey = newPartaiKey;
+                    currentMatchData = null;
+                    currentMatchRef = db.ref(refPath(`matches/${currentPartaiKey}`));
+                    currentMatchRef.on('value', (mSnap) => {
+                        currentMatchData = mSnap.val();
+                        updateDQButtonUI();
+                        updateHeaderBabak();
+                    });
+                }
+
+                updateHeaderUI();
+            } else {
+                activeMatchInfo = {};
+                if (currentMatchRef) {
+                    currentMatchRef.off();
+                    currentMatchRef = null;
+                }
+                currentPartaiKey = null;
+                currentMatchData = null;
+                lastMatchSignature = '';
+                currentCatKey = '';
+                resetHeaderUI();
+            }
+        });
+
+        // Sinkronisasi Dua Arah untuk Penalti Dewan (Anti-Hilang saat Refresh & Ikut Reset dari Admin)
+        db.ref(refPath('scores')).on('value', (snap) => {
+            const data = snap.val() || {};
+            const remoteTotal = round2(parseFloat(data.dewanPenalty) || 0);
+            const remoteDetails = data.dewanDetails || null;
+
+            // Abaikan echo cepat tepat setelah Dewan klik tombol, kecuali jika data di-reset jadi 0 oleh Admin
+            if (Date.now() - lastLocalPushAt < 700 && remoteTotal !== 0) {
+                return;
+            }
+
+            if (remoteDetails && typeof remoteDetails === 'object') {
+                for (let key in penalties) {
+                    penalties[key] = round2(parseFloat(remoteDetails[key]) || 0);
+                }
+                refreshAllRowsUI(remoteTotal);
+            } else if (remoteTotal === 0) {
+                for (let key in penalties) {
+                    penalties[key] = 0;
+                }
+                refreshAllRowsUI(0);
+            } else {
+                // Jika hanya dewanPenalty yang ada (misal dari versi lama tanpa dewanDetails)
+                document.getElementById('total-val').innerText = remoteTotal.toFixed(2);
+            }
+        });
+
+        function resolveCatKey(kategoriName) {
+            if (!kategoriName) return 'TUNGGAL';
+            const k = kategoriName.toUpperCase();
+            if (k.includes('SOLO KREATIF') || k.includes('TUNGGAL BEBAS')) return 'SOLO KREATIF';
+            if (k.includes('GANDA')) return 'GANDA';
+            if (k.includes('REGU')) return 'REGU';
+            return 'TUNGGAL';
+        }
+
+        function updateHeaderBabak() {
+            const kategori = (activeMatchInfo.kategori || (currentMatchData && currentMatchData.kategori) || '').toUpperCase();
+            const babak = ((currentMatchData && currentMatchData.babak) || activeMatchInfo.babak || 'PENYISIHAN').toUpperCase();
+            document.getElementById('match-category').innerHTML = `${kategori || '-'}<br>${babak}`;
+        }
+
+        function updateHeaderUI() {
+            document.getElementById('athlete-name').innerText = activeMatchInfo.name ? activeMatchInfo.name.toUpperCase() : '-';
+            document.getElementById('athlete-kontingen').innerText = activeMatchInfo.cont ? activeMatchInfo.cont.toUpperCase() : '-';
+            document.getElementById('partai-number').innerText = activeMatchInfo.partai || '-';
+
+            updateHeaderBabak();
+
+            const box = document.getElementById('sudut-box');
+            const nameText = document.getElementById('athlete-name');
+            if (activeMatchInfo.side === 'merah') {
+                box.style.background = 'linear-gradient(to bottom, #800000, #FF4136)';
+                nameText.style.color = '#c0392b';
+            } else if (activeMatchInfo.side === 'biru') {
+                box.style.background = 'linear-gradient(to bottom, #001f3f, #0074D9)';
+                nameText.style.color = '#1976D2';
+            } else {
+                box.style.background = '#bdc3c7';
+                nameText.style.color = '#555';
+            }
+
+            const newSignature = `${activeMatchInfo.partai || ''}_${activeMatchInfo.side || ''}_${activeMatchInfo.name || ''}`;
+            const newCatKey = resolveCatKey(activeMatchInfo.kategori);
+
+            // Render ulang baris aturan hanya jika kategori berubah atau container masih kosong
+            if (newCatKey !== currentCatKey || Object.keys(penalties).length === 0) {
+                currentCatKey = newCatKey;
+                renderPenaltyRows(newCatKey);
+            }
+
+            // Hanya reset penalti ke 0 jika benar-benar ganti peserta/sudut (bukan saat refresh)
+            if (lastMatchSignature !== '' && newSignature !== lastMatchSignature) {
+                clearAllPenalties(false); // Reset lokal & UI, sinkron dari scores jika perlu
+            }
+            lastMatchSignature = newSignature;
+
+            // Pastikan sinkron dengan state terbaru di Firebase saat ini
+            db.ref(refPath('scores')).once('value', (snap) => {
+                const d = snap.val() || {};
+                const rTotal = round2(parseFloat(d.dewanPenalty) || 0);
+                if (d.dewanDetails) {
+                    for (let key in penalties) {
+                        penalties[key] = round2(parseFloat(d.dewanDetails[key]) || 0);
+                    }
+                    refreshAllRowsUI(rTotal);
+                } else if (rTotal === 0) {
+                    for (let key in penalties) penalties[key] = 0;
+                    refreshAllRowsUI(0);
+                } else {
+                    document.getElementById('total-val').innerText = rTotal.toFixed(2);
+                }
+            });
+
+            updateDQButtonUI();
+        }
+
+        function resetHeaderUI() {
+            document.getElementById('athlete-name').innerText = "MENUNGGU PESERTA";
+            document.getElementById('athlete-kontingen').innerText = "-";
+            document.getElementById('partai-number').innerText = "-";
+            document.getElementById('match-category').innerHTML = "MENUNGGU<br>PERTANDINGAN";
+            document.getElementById('sudut-box').style.background = '#bdc3c7';
+            document.getElementById('athlete-name').style.color = '#555';
+
+            document.getElementById('penalty-container').innerHTML = '<div style="text-align:center; color:#64748b; margin-top:25px; font-weight: 500;">Menunggu Data Kategori...</div>';
+            penalties = {};
+            document.getElementById('total-val').innerText = "0.00";
+            updateDQButtonUI();
+        }
+
+        function renderPenaltyRows(catKey) {
+            const container = document.getElementById('penalty-container');
+            container.innerHTML = '';
+
+            const rules = ruleSets[catKey] || ruleSets['TUNGGAL'];
+            penalties = {};
+            let html = '';
+
+            rules.forEach((text, index) => {
+                const id = index + 1;
+                penalties[id] = 0;
+                html += `
+                <div class="penalty-row">
+                    <div class="penalty-text">${id}. ${text}</div>
+                    <div class="penalty-actions">
+                        <button class="btn-minus" onclick="addPenalty(${id}, 0.50)">- 0.50</button>
+                        <button class="btn-undo-row" id="undo-${id}" onclick="undoPenalty(${id}, 0.50)" disabled>Undo</button>
+                        <button class="btn-clear" onclick="clearPenalty(${id})">Clear</button>
+                        <div class="value-box" id="val-${id}">0.00</div>
+                    </div>
+                </div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function addPenalty(rowId, amount) {
+            if (penalties[rowId] === undefined) return;
+            penalties[rowId] = round2(penalties[rowId] + amount);
+            pushPenaltiesToFirebase();
+        }
+
+        function undoPenalty(rowId, amount) {
+            if (penalties[rowId] === undefined || penalties[rowId] <= 0) return;
+            penalties[rowId] = round2(Math.max(0, penalties[rowId] - amount));
+            pushPenaltiesToFirebase();
+        }
+
+        function clearPenalty(rowId) {
+            if (penalties[rowId] === undefined) return;
+            penalties[rowId] = 0;
+            pushPenaltiesToFirebase();
+        }
+
+        function clearAllPenalties(pushToDb = true) {
+            for (let key in penalties) {
+                penalties[key] = 0;
+            }
+            if (pushToDb) {
+                pushPenaltiesToFirebase();
+            } else {
+                refreshAllRowsUI(0);
+            }
+        }
+
+        function refreshAllRowsUI(overrideTotal = null) {
+            let calcTotal = 0;
+            for (let key in penalties) {
+                const val = round2(penalties[key]);
+                calcTotal = round2(calcTotal + val);
+
+                const rowBox = document.getElementById(`val-${key}`);
+                const undoBtn = document.getElementById(`undo-${key}`);
+                if (rowBox) {
+                    rowBox.innerText = val.toFixed(2);
+                    rowBox.classList.toggle('active', val > 0);
+                }
+                if (undoBtn) {
+                    undoBtn.disabled = (val <= 0);
+                }
+            }
+            const displayTotal = overrideTotal !== null ? round2(overrideTotal) : calcTotal;
+            document.getElementById('total-val').innerText = displayTotal.toFixed(2);
+        }
+
+        function pushPenaltiesToFirebase() {
+            let total = 0;
+            const detailsPayload = {};
+            for (let key in penalties) {
+                const val = round2(penalties[key]);
+                detailsPayload[key] = val;
+                total = round2(total + val);
+            }
+
+            refreshAllRowsUI(total);
+            lastLocalPushAt = Date.now();
+            db.ref(refPath('scores')).update({
+                dewanPenalty: total,
+                dewanDetails: detailsPayload
+            });
+        }
+
+        // ==========================================
+        // LOGIKA DISKUALIFIKASI (DQ) TERINTEGRASI SCOREBOARD
+        // ==========================================
+        function isCurrentSideDQ() {
+            if (!currentMatchData || !activeMatchInfo.side) return false;
+            if (activeMatchInfo.side === 'biru') {
+                return currentMatchData.blueStatus === 'dq' || currentMatchData.biruDQ === true;
+            }
+            if (activeMatchInfo.side === 'merah') {
+                return currentMatchData.redStatus === 'dq' || currentMatchData.merahDQ === true;
+            }
+            return false;
+        }
+
+        function updateDQButtonUI() {
+            const btn = document.getElementById('btn-dq');
+            const hasMatch = Boolean(activeMatchInfo.partai && activeMatchInfo.side);
+            btn.disabled = !hasMatch;
+
+            if (isCurrentSideDQ()) {
+                btn.classList.add('is-dq');
+                btn.innerText = 'STATUS: DQ (BATALKAN?)';
+            } else {
+                btn.classList.remove('is-dq');
+                btn.innerText = 'DISKUALIFIKASI (DQ)';
+            }
+        }
+
+        function toggleDQ() {
+            if (!activeMatchInfo.partai || !activeMatchInfo.side) return;
+            const side = activeMatchInfo.side;
+            const name = (activeMatchInfo.name || side.toUpperCase()).toUpperCase();
+            const currentlyDQ = isCurrentSideDQ();
+
+            if (!currentlyDQ) {
+                if (!confirm(`⚠️ KONFIRMASI DISKUALIFIKASI (DQ)\n\nYakin mendiskualifikasi ${name} (Sudut ${side.toUpperCase()}) pada Partai ${activeMatchInfo.partai}?`)) {
+                    return;
+                }
+                const updateObj = side === 'biru'
+                    ? { blueStatus: 'dq', biruDQ: true, blueScore: 0 }
+                    : { redStatus: 'dq', merahDQ: true, redScore: 0 };
+                db.ref(refPath(`matches/${activeMatchInfo.partai}`)).update(updateObj);
+            } else {
+                if (!confirm(`Batalkan status Diskualifikasi untuk ${name} (Sudut ${side.toUpperCase()})?`)) {
+                    return;
+                }
+                const updateObj = side === 'biru'
+                    ? { blueStatus: 'pending', biruDQ: false }
+                    : { redStatus: 'pending', merahDQ: false };
+                db.ref(refPath(`matches/${activeMatchInfo.partai}`)).update(updateObj);
+            }
+        }
+
+        // ==========================================
+        // TIMER & PERINGATAN BATAS WAKTU TOLERANSI
+        // ==========================================
+        function cycleTargetTime() {
+            targetIdx = (targetIdx + 1) % targetOptions.length;
+            targetTimeSec = targetOptions[targetIdx];
+            const btn = document.getElementById('btn-target-time');
+            if (targetTimeSec === 0) {
+                btn.innerText = 'TARGET: OFF';
+            } else {
+                const m = Math.floor(targetTimeSec / 60);
+                const s = targetTimeSec % 60;
+                btn.innerText = `TARGET: ${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+            }
+            updateTimerDisplay(timerIsRunning ? Math.max(0, performance.now() - perfStartTime) : baseElapsedTime);
+        }
+
+        db.ref(refPath('timer')).on('value', (snapshot) => {
+            const val = snapshot.val();
+            if (!val) return;
+            baseElapsedTime = Number(val.elapsedTime) || 0;
+            timerIsRunning = Boolean(val.isRunning);
+
+            if (timerIsRunning) {
+                perfStartTime = performance.now() - baseElapsedTime;
+                if (!timerAnimFrame) {
+                    timerAnimFrame = requestAnimationFrame(tickTimer);
+                }
+            } else {
+                if (timerAnimFrame) {
+                    cancelAnimationFrame(timerAnimFrame);
+                    timerAnimFrame = null;
+                }
+                updateTimerDisplay(baseElapsedTime);
+            }
+        });
+
+        function tickTimer() {
+            if (!timerIsRunning) {
+                timerAnimFrame = null;
+                return;
+            }
+            const nowElapsed = Math.max(0, performance.now() - perfStartTime);
+            updateTimerDisplay(nowElapsed);
+            timerAnimFrame = requestAnimationFrame(tickTimer);
+        }
+
+        function updateTimerDisplay(timeMs) {
+            const safeMs = Math.max(0, Math.floor(timeMs));
+            const mins = Math.floor(safeMs / 60000);
+            const secs = Math.floor((safeMs % 60000) / 1000);
+            const ms = Math.floor((safeMs % 1000) / 10);
+            const formatted = (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs) + "." + (ms < 10 ? "0" + ms : ms);
+
+            const timerBtn = document.getElementById('d-timer');
+            if (!timerBtn) return;
+
+            if (formatted !== lastTimerText) {
+                lastTimerText = formatted;
+                timerBtn.innerText = "TIMER : " + formatted;
+            }
+
+            // Peringatan visual jika melewati batas waktu +5 detik / +10 detik
+            timerBtn.classList.remove('warn-5s', 'warn-10s');
+            if (targetTimeSec > 0) {
+                const elapsedSec = safeMs / 1000;
+                if (elapsedSec > targetTimeSec + 10) {
+                    timerBtn.classList.add('warn-10s');
+                } else if (elapsedSec > targetTimeSec + 5) {
+                    timerBtn.classList.add('warn-5s');
+                }
+            }
+        }
+
+        // ==========================================
+        // FULLSCREEN & LANDSCAPE
+        // ==========================================
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function lockLandscape() {
+            const lock = () => {
+                if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock("landscape").catch(() => {});
+                }
+            };
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().then(lock).catch(() => {});
+            } else {
+                lock();
+            }
+        }
+    </script>
+</body>
+</html>
